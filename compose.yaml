@@ -1,0 +1,26 @@
+services:
+  agent:
+    build:
+      context: .
+      args:
+        INSTALL_API: "true"
+    env_file: .env
+    environment:
+      API_ENABLED: "true"
+      API_HOST: "0.0.0.0"
+      API_PORT: "8000"
+    entrypoint: ["python", "-m", "multi_skill_agent.api"]
+    command: []
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: ["ALL"]
+    init: true
+    restart: "no"

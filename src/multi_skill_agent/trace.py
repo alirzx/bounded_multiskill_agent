@@ -1,9 +1,11 @@
 """Request-local metadata and a bounded inference budget."""
+
 from dataclasses import dataclass, field
 from decimal import Decimal
 from threading import Lock
 from time import perf_counter
-from .errors import BudgetError
+
+from .errors import BudgetError, ProviderUnavailable
 from .schemas import Diagnostics
 
 
@@ -25,11 +27,19 @@ class Trace:
     diagnostics: Diagnostics
     limit: int
     global_budget: CallBudget | None = None
+    deadline_seconds: float = 120
     start: float = field(default_factory=perf_counter)
     cost: Decimal = Decimal(0)
     cost_reports: int = 0
 
+    def remaining(self) -> float:
+        remaining = self.deadline_seconds - (perf_counter() - self.start)
+        if remaining <= 0:
+            raise ProviderUnavailable("Request deadline exceeded.")
+        return remaining
+
     def consume(self, model: str) -> None:
+        self.remaining()
         if self.diagnostics.calls >= self.limit:
             raise BudgetError("Per-request inference budget exhausted.")
         if self.global_budget:

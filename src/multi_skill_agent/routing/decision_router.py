@@ -1,5 +1,7 @@
 """One Decisions request: independent predicates plus resolution and ordering."""
+
 import math
+
 from pydantic import ValidationError
 
 from ..config import Settings
@@ -22,27 +24,45 @@ DEFINITIONS = {
 
 
 def questions() -> dict:
-    q = {s.value: {"type": "noul", "instructions": BOUNDARY + " Is this intent present? " + text}
-         for s, text in DEFINITIONS.items()}
-    q["resolution"] = {"type": "choice", "instructions": BOUNDARY + " Is execution possible?",
-                       "criteria": {
-                           "ready": "One or two supported actions, required source and destination available or inferable.",
-                           "clarify": "Incomplete, ambiguous instruction or missing text/target; ask for details.",
-                           "unsupported": "Clearly asks for outside action or unsupported task.",
-                           "too_many": "Three or more distinct supported skills requested.",
-                       }}
-    q["mode"] = {"type": "choice", "instructions": BOUNDARY + " Classify how requested skills relate.",
-                 "criteria": {
-                     "none": "Cannot execute due to ambiguity, unsupported request or too many skills.",
-                     "single": "Only one skill requested.",
-                     "independent": "Two requested results use independent inputs; neither consumes the other's output.",
-                     "chained": "Second operation explicitly or implicitly consumes first operation's output.",
-                 }}
-    q["first"] = {"type": "choice", "instructions": BOUNDARY + " Choose the first requested operation (dependency order for a chain).",
-                  "criteria": {s.value: desc for s, desc in DEFINITIONS.items()} |
-                              {"none": "No determinable first operation."}}
-    q["language"] = {"type": "choice", "instructions": "Choose language of user instruction, not quoted source text.",
-                     "criteria": {"fa": "Persian instruction", "en": "English instruction or mixed with English instruction dominant"}}
+    q = {
+        s.value: {"type": "noul", "instructions": BOUNDARY + " Is this intent present? " + text}
+        for s, text in DEFINITIONS.items()
+    }
+    q["resolution"] = {
+        "type": "choice",
+        "instructions": BOUNDARY + " Is execution possible?",
+        "criteria": {
+            "ready": "One or two supported actions, required source and destination available or inferable.",
+            "clarify": "Incomplete, ambiguous instruction or missing text/target; ask for details.",
+            "unsupported": "Clearly asks for outside action or unsupported task.",
+            "too_many": "Three or more distinct supported skills requested.",
+        },
+    }
+    q["mode"] = {
+        "type": "choice",
+        "instructions": BOUNDARY + " Classify how requested skills relate.",
+        "criteria": {
+            "none": "Cannot execute due to ambiguity, unsupported request or too many skills.",
+            "single": "Only one skill requested.",
+            "independent": "Two requested results use independent inputs; neither consumes the other's output.",
+            "chained": "Second operation explicitly or implicitly consumes first operation's output.",
+        },
+    }
+    q["first"] = {
+        "type": "choice",
+        "instructions": BOUNDARY
+        + " Choose the first requested operation (dependency order for a chain).",
+        "criteria": {s.value: desc for s, desc in DEFINITIONS.items()}
+        | {"none": "No determinable first operation."},
+    }
+    q["language"] = {
+        "type": "choice",
+        "instructions": "Choose language of user instruction, not quoted source text.",
+        "criteria": {
+            "fa": "Persian instruction",
+            "en": "English instruction or mixed with English instruction dominant",
+        },
+    }
     return q
 
 
@@ -89,8 +109,9 @@ class DecisionRouter:
         threshold = self.settings.router_threshold
         selected = [s for s in Skill if scores[s] >= threshold]
         if len(selected) > 2 or status == Status.TOO_MANY:
-            return RouteCandidate(skills=selected, status=Status.TOO_MANY,
-                                  mode=Mode.NONE, language=lang)
+            return RouteCandidate(
+                skills=selected, status=Status.TOO_MANY, mode=Mode.NONE, language=lang
+            )
         # Borderline semantics go to the alternative structured LLM, not silent truncation.
         if any(threshold - self.settings.router_margin <= v < threshold for v in scores.values()):
             raise InvalidResponse("Borderline intent scores need second opinion.")
@@ -99,7 +120,8 @@ class DecisionRouter:
                 raise InvalidResponse("Decision first skill contradicts selected intents.")
             selected.sort(key=lambda s: s != first)
         if status == Status.READY and (
-            not selected or (len(selected) == 1 and mode != Mode.SINGLE)
+            not selected
+            or (len(selected) == 1 and mode != Mode.SINGLE)
             or (len(selected) == 2 and mode not in (Mode.CHAINED, Mode.INDEPENDENT))
         ):
             raise InvalidResponse("Incoherent decision flow.")

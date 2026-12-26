@@ -16,7 +16,10 @@ def execute(provider, settings, task, trace):
     try:
         result = calculate(expression)
     except CalculationError as exc:
-        text = ("عبارت محاسباتی نامعتبر یا خارج از محدوده پشتیبانی است."
-                if task.plan.language == "fa" else str(exc))
+        text = (
+            "عبارت محاسباتی نامعتبر یا خارج از محدوده پشتیبانی است."
+            if task.plan.language == "fa"
+            else str(exc)
+        )
         return SkillResult(skill=Skill.CALCULATOR, status="clarify", text=text)
     return SkillResult(skill=Skill.CALCULATOR, status="ok", text=result, numeric_result=result)

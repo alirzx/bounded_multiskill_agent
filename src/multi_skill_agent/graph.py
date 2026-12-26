@@ -1,4 +1,5 @@
 """Genuine LangGraph with explicit skill nodes and bounded dispatch."""
+
 from functools import partial
 from time import perf_counter
 from typing import TypedDict
@@ -37,8 +38,11 @@ def dispatch(state: State) -> str:
     plan = state["plan"]
     if state.get("route_only"):
         return "route_end"
-    if (plan.status != Status.READY or state["index"] >= len(plan.skills)
-            or any(r.status == "clarify" for r in state["results"])):
+    if (
+        plan.status != Status.READY
+        or state["index"] >= len(plan.skills)
+        or any(r.status == "clarify" for r in state["results"])
+    ):
         return "finalize"
     return plan.skills[state["index"]].value
 
@@ -58,31 +62,51 @@ def finalize(state: State):
     fa = plan.language == "fa"
     if plan.status == Status.CLARIFY:
         status = "clarify"
-        text = ("لطفاً درخواست، متن یا زبان مقصد را دقیق‌تر مشخص کنید." if fa else
-                "Please clarify the request, provide the source text, or specify the target language.")
+        text = (
+            "لطفاً درخواست، متن یا زبان مقصد را دقیق‌تر مشخص کنید."
+            if fa
+            else "Please clarify the request, provide the source text, or specify the target language."
+        )
     elif plan.status == Status.TOO_MANY:
         status = "too_many"
-        text = ("لطفاً در هر درخواست حداکثر دو مهارت انتخاب کنید." if fa else
-                "Please request no more than two distinct skills at a time.")
+        text = (
+            "لطفاً در هر درخواست حداکثر دو مهارت انتخاب کنید."
+            if fa
+            else "Please request no more than two distinct skills at a time."
+        )
     elif plan.status == Status.UNSUPPORTED:
         status = "unsupported"
-        text = ("می‌توانم خلاصه‌سازی، ترجمه، محاسبه و گفت‌وگوی عمومی انجام دهم." if fa else
-                "I can summarize, translate, calculate, and answer general questions.")
+        text = (
+            "می‌توانم خلاصه‌سازی، ترجمه، محاسبه و گفت‌وگوی عمومی انجام دهم."
+            if fa
+            else "I can summarize, translate, calculate, and answer general questions."
+        )
     else:
         status = "clarify" if any(r.status == "clarify" for r in results) else "ok"
-        labels = {"summarizer": "خلاصه", "translator": "ترجمه",
-                  "calculator": "محاسبه", "general_chat": "پاسخ"}
+        labels = {
+            "summarizer": "خلاصه",
+            "translator": "ترجمه",
+            "calculator": "محاسبه",
+            "general_chat": "پاسخ",
+        }
         if plan.mode == Mode.INDEPENDENT or status == "clarify":
-            text = "\n\n".join(f"{labels[r.skill.value] if fa else r.skill.value}: {r.text}"
-                                 for r in results)
+            text = "\n\n".join(
+                f"{labels[r.skill.value] if fa else r.skill.value}: {r.text}" for r in results
+            )
         else:
             text = results[-1].text
             # Preserve the actual numeric result if a downstream generator was requested.
             if len(results) == 2 and results[0].numeric_result is not None:
                 label = "محاسبه تأییدشده" if fa else "Verified calculation"
                 text = f"{label}: {results[0].numeric_result}\n\n{text}"
-    final = AgentResponse(plan=plan, detected_skills=state["detected_skills"], status=status,
-                          response=text, results=results, diagnostics=state["trace"].finish())
+    final = AgentResponse(
+        plan=plan,
+        detected_skills=state["detected_skills"],
+        status=status,
+        response=text,
+        results=results,
+        diagnostics=state["trace"].finish(),
+    )
     return {"final": final}
 
 
@@ -101,8 +125,9 @@ def build_graph(provider: Provider, settings: Settings):
     mapping = {s.value: s.value for s in Skill} | {"finalize": "finalize", "route_end": END}
     graph.add_edge(START, "route")
     for skill in Skill:
-        graph.add_node(skill.value, partial(skill_node, skill=skill, provider=provider,
-                                            settings=settings))
+        graph.add_node(
+            skill.value, partial(skill_node, skill=skill, provider=provider, settings=settings)
+        )
         graph.add_conditional_edges(skill.value, dispatch, mapping)
     graph.add_conditional_edges("route", dispatch, mapping)
     graph.add_edge("finalize", END)

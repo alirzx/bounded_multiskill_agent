@@ -1,4 +1,5 @@
 """Optional local API. Disabled by default; no core dependency on FastAPI."""
+
 import json
 from contextlib import asynccontextmanager
 
@@ -16,6 +17,7 @@ class RunRequest(BaseModel):
 
 class BodyLimit:
     """Bound even chunked request bodies before FastAPI parses JSON."""
+
     def __init__(self, app, maximum: int):
         self.app, self.maximum = app, maximum
 
@@ -31,8 +33,13 @@ class BodyLimit:
             chunks.extend(message.get("body", b""))
             if len(chunks) > self.maximum:
                 body = json.dumps({"detail": "Request body too large"}).encode()
-                await send({"type": "http.response.start", "status": 413,
-                            "headers": [(b"content-type", b"application/json")]})
+                await send(
+                    {
+                        "type": "http.response.start",
+                        "status": 413,
+                        "headers": [(b"content-type", b"application/json")],
+                    }
+                )
                 await send({"type": "http.response.body", "body": body})
                 return
             if not message.get("more_body", False):
@@ -45,6 +52,7 @@ class BodyLimit:
                 return await receive()
             sent = True
             return {"type": "http.request", "body": bytes(chunks), "more_body": False}
+
         await self.app(scope, replay, send)
 
 
@@ -101,11 +109,18 @@ def create_app(settings: Settings | None = None, service: AgentService | None = 
 
 def main():
     import sys
+
     try:
         import uvicorn
+
         settings = Settings()
-        uvicorn.run(create_app(settings), host=settings.api_host, port=settings.api_port,
-                    access_log=False, timeout_keep_alive=5)
+        uvicorn.run(
+            create_app(settings),
+            host=settings.api_host,
+            port=settings.api_port,
+            access_log=False,
+            timeout_keep_alive=5,
+        )
         return 0
     except ImportError:
         print("Install the optional API extra: pip install '.[api]'", file=sys.stderr)

@@ -1,6 +1,8 @@
 """CLI: no API server dependency."""
+
 import argparse
 import sys
+
 from pydantic import ValidationError
 
 from .config import Settings
@@ -29,9 +31,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         settings = Settings(**({"router_mode": args.router} if args.router else {}))
         with AgentService(settings) as service:
+
             def run(prompt):
                 result = service.route(prompt) if args.route_only else service.run(prompt)
-                print(result.model_dump_json(indent=2) if args.json or args.route_only else result.response)
+                print(
+                    result.model_dump_json(indent=2)
+                    if args.json or args.route_only
+                    else result.response
+                )
+
             if args.interactive:
                 while True:
                     try:

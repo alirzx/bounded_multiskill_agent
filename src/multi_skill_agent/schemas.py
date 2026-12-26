@@ -1,6 +1,8 @@
 """Model output is data, never a dispatch instruction until validated."""
+
 from enum import StrEnum
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -56,8 +58,12 @@ class RoutePlan(StrictModel):
         if len(set(self.skills)) != n:
             raise ValueError("Duplicate skill")
         if self.status == Status.READY:
-            if not (n == 1 and self.mode == Mode.SINGLE or
-                    n == 2 and self.mode in (Mode.CHAINED, Mode.INDEPENDENT)):
+            if not (
+                n == 1
+                and self.mode == Mode.SINGLE
+                or n == 2
+                and self.mode in (Mode.CHAINED, Mode.INDEPENDENT)
+            ):
                 raise ValueError("Inconsistent execution plan")
         elif self.mode != Mode.NONE:
             raise ValueError("Non-ready route must not dispatch")
