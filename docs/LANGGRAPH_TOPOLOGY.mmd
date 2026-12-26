@@ -13,12 +13,10 @@ graph TD;
 	general_chat(general_chat)
 	__end__([<p>__end__</p>]):::last
 	__start__ --> route;
-	calculator -. &nbsp;route_end&nbsp; .-> __end__;
 	calculator -.-> finalize;
 	calculator -.-> general_chat;
 	calculator -.-> summarizer;
 	calculator -.-> translator;
-	general_chat -. &nbsp;route_end&nbsp; .-> __end__;
 	general_chat -.-> calculator;
 	general_chat -.-> finalize;
 	general_chat -.-> summarizer;
@@ -29,21 +27,15 @@ graph TD;
 	route -.-> general_chat;
 	route -.-> summarizer;
 	route -.-> translator;
-	summarizer -. &nbsp;route_end&nbsp; .-> __end__;
 	summarizer -.-> calculator;
 	summarizer -.-> finalize;
 	summarizer -.-> general_chat;
 	summarizer -.-> translator;
-	translator -. &nbsp;route_end&nbsp; .-> __end__;
 	translator -.-> calculator;
 	translator -.-> finalize;
 	translator -.-> general_chat;
 	translator -.-> summarizer;
 	finalize --> __end__;
-	calculator -.-> calculator;
-	general_chat -.-> general_chat;
-	summarizer -.-> summarizer;
-	translator -.-> translator;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc

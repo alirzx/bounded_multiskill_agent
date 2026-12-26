@@ -196,3 +196,44 @@ def test_env_literals(monkeypatch):
     monkeypatch.setenv("VERIFY_CATALOG", "true")
     s = Settings(_env_file=None)
     assert s.max_skills == 2 and not s.allow_paid_models and s.verify_catalog
+
+
+def test_wrong_reported_model(settings):
+    def handler(req):
+        if req.method == "GET":
+            return httpx.Response(200, json=catalog(settings))
+        return httpx.Response(
+            200,
+            json={
+                "model": "unapproved",
+                "choices": [{"message": {"content": '{"status":"ok","text":"x"}'}}],
+            },
+        )
+
+    with client(handler) as c:
+        with pytest.raises(InvalidResponse):
+            OpenRouter(settings, c).generate(
+                "s", "u", TextReply, trace(settings), model=settings.llm_model
+            )
+
+
+def test_request_and_global_budget(settings):
+    from multi_skill_agent.errors import BudgetError
+    from multi_skill_agent.trace import CallBudget
+
+    t = Trace(Diagnostics(router_mode="llm"), 2, CallBudget(1))
+    t.consume(settings.llm_model)
+    with pytest.raises(BudgetError):
+        t.consume(settings.llm_model)
+    t = Trace(Diagnostics(router_mode="llm"), 1)
+    t.consume(settings.llm_model)
+    with pytest.raises(BudgetError):
+        t.consume(settings.llm_model)
+
+
+def test_expired_deadline(settings):
+    from time import perf_counter
+
+    t = Trace(Diagnostics(router_mode="llm"), 2, deadline_seconds=1, start=perf_counter() - 3)
+    with pytest.raises(ProviderUnavailable, match="deadline"):
+        t.consume(settings.llm_model)

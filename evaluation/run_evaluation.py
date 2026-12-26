@@ -7,6 +7,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from multi_skill_agent.config import Settings
 from multi_skill_agent.errors import AgentError, BudgetError, RateLimitError
 from multi_skill_agent.service import AgentService
@@ -194,6 +196,8 @@ def main():
     p.add_argument("--recompute", type=Path)
     try:
         return run(p.parse_args())
+    except ValidationError:
+        p.exit(2, "configuration_error: invalid settings; check .env.example\n")
     except AgentError as exc:
         p.exit(2, f"{exc.code}: {exc}\n")
 

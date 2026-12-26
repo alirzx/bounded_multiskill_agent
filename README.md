@@ -166,6 +166,9 @@ make verify             # offline tests, lint, formatting, compilation, lock, CL
 # Or make install && make verify for CLI-only (API tests skip if not installed).
 ```
 
+Offline verification: **97 passed, 1 live test skipped** with optional API installed;
+**96 passed, 2 skipped** in a clean CLI-only environment. See the verification report.
+
 15 pre-labeled held-out prompts cover 8 single-skill, 4 dual-skill and 3 edge cases;
 5 separate development examples. The labels were explicitly authored during AI-assisted
 implementation, not independently human-reviewed. No held-out examples are used as

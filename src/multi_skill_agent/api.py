@@ -57,14 +57,14 @@ class BodyLimit:
 
 
 def create_app(settings: Settings | None = None, service: AgentService | None = None):
-    # Imports intentionally local: CLI needs no optional dependency.
-    from fastapi import FastAPI, HTTPException, Request
-    from fastapi.exceptions import RequestValidationError
-    from fastapi.responses import JSONResponse
-
     settings = settings or Settings()
     if not settings.api_enabled:
         raise ConfigurationError("Optional API is disabled. Set API_ENABLED=true.")
+
+    # Imports intentionally local and only after explicit opt-in.
+    from fastapi import FastAPI, HTTPException, Request
+    from fastapi.exceptions import RequestValidationError
+    from fastapi.responses import JSONResponse
 
     @asynccontextmanager
     async def lifespan(app):

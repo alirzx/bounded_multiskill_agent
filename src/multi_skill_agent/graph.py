@@ -128,7 +128,11 @@ def build_graph(provider: Provider, settings: Settings):
         graph.add_node(
             skill.value, partial(skill_node, skill=skill, provider=provider, settings=settings)
         )
-        graph.add_conditional_edges(skill.value, dispatch, mapping)
+        graph.add_conditional_edges(
+            skill.value,
+            dispatch,
+            {k: v for k, v in mapping.items() if k not in (skill.value, "route_end")},
+        )
     graph.add_conditional_edges("route", dispatch, mapping)
     graph.add_edge("finalize", END)
     return graph.compile()

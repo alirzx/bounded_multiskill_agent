@@ -21,7 +21,7 @@ ordinary endpoint is paid; even advertised parameter counts can exclude
 auxiliary parameters, so it is not allowlisted. No paid fallback, no loose routing.
 The live free catalog is mutable; code rechecks exact IDs and zero-priced
 fields before inference, cached per service instance. Model counts come from
-publisher/public metadata, not local downloads.
+publisher/public metadata, not local downloads. Direct Gemma HF metadata retrieval was not usable in the sandbox; the Gemma counts here are publisher/provider-reported, not independently tallied from weight tensors.
 
 ## Sources
 
