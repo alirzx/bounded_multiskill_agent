@@ -1,0 +1,2 @@
+Select the skills the user needs: summarizer, translator, calculator, general_chat.
+Return them as JSON.
