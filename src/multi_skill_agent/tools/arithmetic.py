@@ -1,4 +1,5 @@
 """Restricted arithmetic grammar; no eval, Python AST execution, or names."""
+
 import re
 from decimal import Decimal, DecimalException, localcontext
 

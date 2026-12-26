@@ -17,8 +17,11 @@ class Router:
         mode = self.settings.router_mode
         trace.diagnostics.used_router = mode
         try:
-            candidate = (self.decision.route(prompt, trace) if mode == "decision"
-                         else self.llm.route(prompt, trace))
+            candidate = (
+                self.decision.route(prompt, trace)
+                if mode == "decision"
+                else self.llm.route(prompt, trace)
+            )
             return candidate, validate_candidate(candidate)
         except (BudgetError, RateLimitError):
             raise

@@ -1,4 +1,5 @@
 """Two explicit OpenRouter interfaces sharing a bounded HTTP transport."""
+
 import json
 import time
 from decimal import Decimal
@@ -21,8 +22,10 @@ class OpenRouter:
         self.settings = settings
         self.client = client or httpx.Client(
             base_url=settings.openrouter_base_url.rstrip("/") + "/",
-            headers={"Authorization": f"Bearer {settings.openrouter_api_key.get_secret_value()}",
-                     "X-Title": "Multi-Skill Agent Assessment"},
+            headers={
+                "Authorization": f"Bearer {settings.openrouter_api_key.get_secret_value()}",
+                "X-Title": "Multi-Skill Agent Assessment",
+            },
             follow_redirects=False,
             limits=httpx.Limits(max_connections=8, max_keepalive_connections=4),
         )
@@ -34,15 +37,26 @@ class OpenRouter:
         if self._owns_client:
             self.client.close()
 
-    def _json_request(self, method: str, path: str, *, payload: dict | None = None,
-                      timeout: float, limit: int, trace: Trace | None = None,
-                      model: str = "") -> dict:
+    def _json_request(
+        self,
+        method: str,
+        path: str,
+        *,
+        payload: dict | None = None,
+        timeout: float,
+        limit: int,
+        trace: Trace | None = None,
+        model: str = "",
+    ) -> dict:
         attempts = 1 + (self.settings.transient_retries if trace else 0)
         for i in range(attempts):
             if trace:
                 trace.consume(model)
+            attempt_timeout = min(timeout, trace.remaining()) if trace else timeout
             try:
-                with self.client.stream(method, path, json=payload, timeout=timeout) as response:
+                with self.client.stream(
+                    method, path, json=payload, timeout=attempt_timeout
+                ) as response:
                     if response.status_code == 429:
                         # Shared daily cap; never spin or move to a paid endpoint.
                         raise RateLimitError("Free provider rate limit reached. Try later.")
@@ -52,6 +66,8 @@ class OpenRouter:
                         raise ProviderError(f"Provider returned HTTP {response.status_code}.")
                     chunks = bytearray()
                     for chunk in response.iter_bytes():
+                        if trace:
+                            trace.remaining()
                         chunks.extend(chunk)
                         if len(chunks) > limit:
                             raise InvalidResponse("Provider response exceeded size limit.")
@@ -80,13 +96,17 @@ class OpenRouter:
         with self._catalog_lock:
             if key not in self._catalog:
                 path = "models?output_modalities=decisions" if decision else "models"
-                result = self._json_request("GET", path, timeout=self.settings.router_timeout_seconds,
-                                            limit=10_000_000)
+                result = self._json_request(
+                    "GET", path, timeout=self.settings.router_timeout_seconds, limit=10_000_000
+                )
                 entries = result.get("data")
                 if not isinstance(entries, list):
                     raise InvalidResponse("Invalid model catalog.")
-                self._catalog[key] = {m["id"]: m for m in entries
-                                      if isinstance(m, dict) and isinstance(m.get("id"), str)}
+                self._catalog[key] = {
+                    m["id"]: m
+                    for m in entries
+                    if isinstance(m, dict) and isinstance(m.get("id"), str)
+                }
             entry = self._catalog[key].get(model)
             if not entry:
                 raise ProviderUnavailable("Approved free model is not in the current catalog.")
@@ -108,11 +128,19 @@ class OpenRouter:
         if isinstance(canonical, str):
             allowed |= {canonical, canonical + ":free"}
         reported = data.get("model")
-        if reported is not None and reported not in allowed:
+        if reported is not None and (not isinstance(reported, str) or reported not in allowed):
             raise InvalidResponse("Provider reported an unexpected model.")
 
-    def generate(self, system: str, user: str, schema: type[T], trace: Trace, *,
-                 model: str, routing: bool = False) -> T:
+    def generate(
+        self,
+        system: str,
+        user: str,
+        schema: type[T],
+        trace: Trace,
+        *,
+        model: str,
+        routing: bool = False,
+    ) -> T:
         entry = self._verify_free(model, decision=False)
         if "response_format" not in entry.get("supported_parameters", []):
             raise ProviderError("Model catalog lacks JSON response support.")
@@ -121,8 +149,12 @@ class OpenRouter:
         payload = {
             "model": model,
             "messages": [
-                {"role": "system", "content": system + "\nReturn only one JSON object. Schema:\n"
-                 + json.dumps(schema.model_json_schema(), ensure_ascii=False)},
+                {
+                    "role": "system",
+                    "content": system
+                    + "\nReturn only one JSON object. Schema:\n"
+                    + json.dumps(schema.model_json_schema(), ensure_ascii=False),
+                },
                 {"role": "user", "content": user},
             ],
             "temperature": 0.1 if routing else 0.2,
@@ -131,15 +163,24 @@ class OpenRouter:
         }
         if "reasoning" in entry.get("supported_parameters", []):
             payload["reasoning"] = {"enabled": False}
-        data = self._json_request("POST", "chat/completions", payload=payload,
-                                  timeout=self.settings.router_timeout_seconds if routing
-                                  else self.settings.llm_timeout_seconds,
-                                  limit=512_000, trace=trace, model=model)
+        data = self._json_request(
+            "POST",
+            "chat/completions",
+            payload=payload,
+            timeout=self.settings.router_timeout_seconds
+            if routing
+            else self.settings.llm_timeout_seconds,
+            limit=512_000,
+            trace=trace,
+            model=model,
+        )
         self._check_model(data, model, entry)
         try:
             choice = data["choices"][0]
             message = choice["message"]
-            if choice.get("finish_reason") in ("length", "content_filter") or message.get("refusal"):
+            if choice.get("finish_reason") in ("length", "content_filter") or message.get(
+                "refusal"
+            ):
                 raise ValueError("Incomplete or refused")
             return schema.model_validate_json(message["content"])
         except (KeyError, IndexError, TypeError, ValidationError, ValueError, AttributeError):
@@ -148,9 +189,19 @@ class OpenRouter:
     def decide(self, state: str, questions: dict, trace: Trace) -> dict:
         model = self.settings.decision_model
         entry = self._verify_free(model, decision=True)
-        data = self._json_request("POST", "decisions", payload={
-            "model": model, "state": state, "questions": questions,
-        }, timeout=self.settings.router_timeout_seconds, limit=512_000, trace=trace, model=model)
+        data = self._json_request(
+            "POST",
+            "decisions",
+            payload={
+                "model": model,
+                "state": state,
+                "questions": questions,
+            },
+            timeout=self.settings.router_timeout_seconds,
+            limit=512_000,
+            trace=trace,
+            model=model,
+        )
         self._check_model(data, model, entry)
         if not isinstance(data.get("answers"), dict):
             raise InvalidResponse("Decisions response lacks typed answers.")

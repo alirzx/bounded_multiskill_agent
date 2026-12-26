@@ -29,6 +29,7 @@ multi_skill_agent = ["prompts/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra"
 markers = ["live: opt-in real free-provider test"]
 

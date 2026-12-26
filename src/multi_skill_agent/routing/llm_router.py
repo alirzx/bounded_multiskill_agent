@@ -10,5 +10,11 @@ class LLMRouter:
         self.provider, self.settings = provider, settings
 
     def route(self, prompt: str, trace: Trace, *, model: str | None = None) -> RouteCandidate:
-        return self.provider.generate(load_prompt("router_v2"), prompt, RouteCandidate, trace,
-                                      model=model or self.settings.llm_model, routing=True)
+        return self.provider.generate(
+            load_prompt("router_v2"),
+            prompt,
+            RouteCandidate,
+            trace,
+            model=model or self.settings.llm_model,
+            routing=True,
+        )

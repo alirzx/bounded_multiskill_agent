@@ -1,4 +1,5 @@
 """Framework-independent entry point; no state or history across requests."""
+
 from langsmith import tracing_context
 from pydantic import BaseModel
 
@@ -18,8 +19,9 @@ class RoutingReport(BaseModel):
 
 
 class AgentService:
-    def __init__(self, settings: Settings, provider: Provider | None = None,
-                 budget: CallBudget | None = None):
+    def __init__(
+        self, settings: Settings, provider: Provider | None = None, budget: CallBudget | None = None
+    ):
         self.settings = settings
         self.provider = provider if provider is not None else OpenRouter(settings)
         self._owns_provider = provider is None
@@ -41,14 +43,25 @@ class AgentService:
             raise InputError("Prompt must not be empty.")
         if len(prompt) > self.settings.max_input_chars:
             raise InputError("Prompt exceeds configured character limit.")
-        trace = Trace(Diagnostics(router_mode=self.settings.router_mode),
-                      self.settings.max_calls_per_request, self.budget)
+        trace = Trace(
+            Diagnostics(router_mode=self.settings.router_mode),
+            self.settings.max_calls_per_request,
+            self.budget,
+            deadline_seconds=self.settings.request_timeout_seconds,
+        )
         try:
             # Avoid external tracing even if an inherited environment enables it.
             with tracing_context(enabled=False):
                 return self.graph.invoke(
-                    {"prompt": prompt, "trace": trace, "route_only": route_only,
-                     "index": 0, "results": []}, config={"recursion_limit": 8})
+                    {
+                        "prompt": prompt,
+                        "trace": trace,
+                        "route_only": route_only,
+                        "index": 0,
+                        "results": [],
+                    },
+                    config={"recursion_limit": 8},
+                )
         except AgentError as exc:
             trace.diagnostics.errors.append(exc.code)
             exc.diagnostics = trace.finish()
@@ -59,5 +72,8 @@ class AgentService:
 
     def route(self, prompt: str) -> RoutingReport:
         result = self._invoke(prompt, route_only=True)
-        return RoutingReport(plan=result["plan"], detected_skills=result["detected_skills"],
-                             diagnostics=result["trace"].finish())
+        return RoutingReport(
+            plan=result["plan"],
+            detected_skills=result["detected_skills"],
+            diagnostics=result["trace"].finish(),
+        )

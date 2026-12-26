@@ -1,4 +1,5 @@
 """Convert semantic intent into a bounded execution plan."""
+
 from pydantic import ValidationError
 
 from ..errors import InvalidResponse
@@ -14,7 +15,8 @@ def validate_candidate(candidate: RouteCandidate) -> RoutePlan:
     if candidate.status == Status.CLARIFY:
         return RoutePlan(skills=candidate.skills, mode=Mode.NONE, status=Status.CLARIFY, **common)
     try:
-        return RoutePlan(skills=candidate.skills, mode=candidate.mode,
-                         status=candidate.status, **common)
+        return RoutePlan(
+            skills=candidate.skills, mode=candidate.mode, status=candidate.status, **common
+        )
     except ValidationError:
         raise InvalidResponse("Incoherent routing plan.") from None

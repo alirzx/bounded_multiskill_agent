@@ -1,0 +1,42 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	route(route)
+	finalize(finalize)
+	summarizer(summarizer)
+	translator(translator)
+	calculator(calculator)
+	general_chat(general_chat)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> route;
+	calculator -.-> finalize;
+	calculator -.-> general_chat;
+	calculator -.-> summarizer;
+	calculator -.-> translator;
+	general_chat -.-> calculator;
+	general_chat -.-> finalize;
+	general_chat -.-> summarizer;
+	general_chat -.-> translator;
+	route -. &nbsp;route_end&nbsp; .-> __end__;
+	route -.-> calculator;
+	route -.-> finalize;
+	route -.-> general_chat;
+	route -.-> summarizer;
+	route -.-> translator;
+	summarizer -.-> calculator;
+	summarizer -.-> finalize;
+	summarizer -.-> general_chat;
+	summarizer -.-> translator;
+	translator -.-> calculator;
+	translator -.-> finalize;
+	translator -.-> general_chat;
+	translator -.-> summarizer;
+	finalize --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+

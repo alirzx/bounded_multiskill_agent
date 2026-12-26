@@ -1,4 +1,5 @@
 """Uniform input contract: original prompt stays intact; prior output is explicit."""
+
 import json
 from dataclasses import dataclass
 
@@ -18,17 +19,21 @@ class SkillInput:
     prior_output: str | None
 
     def payload(self) -> str:
-        return json.dumps({
-            "original_user_request": self.prompt,
-            "current_skill": self.plan.skills[self.index],
-            "execution_mode": self.plan.mode,
-            "response_language": self.plan.language,
-            "dependency_output": self.prior_output,
-        }, ensure_ascii=False)
+        return json.dumps(
+            {
+                "original_user_request": self.prompt,
+                "current_skill": self.plan.skills[self.index],
+                "execution_mode": self.plan.mode,
+                "response_language": self.plan.language,
+                "dependency_output": self.prior_output,
+            },
+            ensure_ascii=False,
+        )
 
 
-def generate_reply(provider: Provider, settings: Settings, prompt_name: str,
-                   task: SkillInput, schema, trace: Trace):
+def generate_reply(
+    provider: Provider, settings: Settings, prompt_name: str, task: SkillInput, schema, trace: Trace
+):
     system = load_prompt(prompt_name)
     try:
         return provider.generate(system, task.payload(), schema, trace, model=settings.llm_model)
@@ -42,7 +47,8 @@ def generate_reply(provider: Provider, settings: Settings, prompt_name: str,
         return provider.generate(system, task.payload(), schema, trace, model=fallback)
 
 
-def text_skill(skill: Skill, provider: Provider, settings: Settings,
-               task: SkillInput, trace: Trace) -> SkillResult:
+def text_skill(
+    skill: Skill, provider: Provider, settings: Settings, task: SkillInput, trace: Trace
+) -> SkillResult:
     reply = generate_reply(provider, settings, skill.value, task, TextReply, trace)
     return SkillResult(skill=skill, status=reply.status, text=reply.text)

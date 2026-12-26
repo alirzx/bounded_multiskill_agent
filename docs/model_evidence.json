@@ -1,0 +1,75 @@
+{
+  "checked_date": "2026-12-26",
+  "source": "public catalog GET, no inference",
+  "models": [
+    {
+      "id": "google/gemma-4-31b-it:free",
+      "listed": true,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "canonical_slug": "google/gemma-4-31b-it-20260402",
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "seed",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ]
+    },
+    {
+      "id": "google/gemma-4-26b-a4b-it:free",
+      "listed": true,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "canonical_slug": "google/gemma-4-26b-a4b-it-20260403",
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "seed",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ]
+    },
+    {
+      "id": "qwen/qwen3.8-27b:free",
+      "listed": false,
+      "pricing": null,
+      "canonical_slug": null,
+      "supported_parameters": null
+    },
+    {
+      "id": "qwen/qwen3-32b:free",
+      "listed": false,
+      "pricing": null,
+      "canonical_slug": null,
+      "supported_parameters": null
+    },
+    {
+      "id": "perplexity/pplx-decider-flash-v1.3:free",
+      "listed": true,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "canonical_slug": "perplexity/pplx-decider-flash-v1.3-20261112",
+      "supported_parameters": []
+    }
+  ],
+  "hf_safetensors_total": {
+    "Qwen/Qwen3.8-27B": 27781427952,
+    "perplexity-ai/pplx-decider-flash-v1.3": 4539265536
+  },
+  "live_inference": "not_run_no_key"
+}
