@@ -1,0 +1,5 @@
+{"id": "D01", "language": "fa", "prompt": "به فارسی برگردان: 'Add 8 and 9' (فقط ترجمه)", "expected_skills": ["translator"], "expected_mode": "single", "expected_status": "ready", "expected_calculation": null}
+{"id": "D02", "language": "en", "prompt": "Hello! Condense this: The test passed. The log confirmed a clean shutdown.", "expected_skills": ["summarizer"], "expected_mode": "single", "expected_status": "ready", "expected_calculation": null}
+{"id": "D03", "language": "fa", "prompt": "ترجمه کن", "expected_skills": ["translator"], "expected_mode": "none", "expected_status": "clarify", "expected_calculation": null}
+{"id": "D04", "language": "en", "prompt": "Give the English translation of 'خطر برق' and independently divide 72 by 8.", "expected_skills": ["translator", "calculator"], "expected_mode": "independent", "expected_status": "ready", "expected_calculation": "9"}
+{"id": "D05", "language": "fa", "prompt": "ترجمه نکن؛ مفهوم حسگر رو توضیح بده.", "expected_skills": ["general_chat"], "expected_mode": "single", "expected_status": "ready", "expected_calculation": null}

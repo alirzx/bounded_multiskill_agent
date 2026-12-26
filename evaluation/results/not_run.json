@@ -1,0 +1,8 @@
+{
+  "status": "not_run",
+  "reason": "No authorized OPENROUTER_API_KEY available in the implementation sandbox.",
+  "live_accuracy": null,
+  "live_latency": null,
+  "live_cost": null,
+  "note": "Catalog and public model metadata retrieval are not inference. Mock tests do not measure model quality."
+}
